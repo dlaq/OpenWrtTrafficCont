@@ -1,0 +1,4 @@
+BARK_TITLE="[阿里云流量]"
+BARK_SOUND="birdsong"
+BARK_GROUP="HomeNet"
+BARK_ICON="https://pic.downxia.com/upload/2020/0427/20200427104947455.png"
