@@ -162,11 +162,16 @@ check_and_install_packages() {
     local main_interface=$(ip route | grep default | awk '{print $5}' | head -n 1)
     log_message "主要网络接口: $main_interface"
     
-    # 初始化vnstat数据库并确保守护进程运行
+    # 注意：仅在 --install/--config 时初始化 vnstat，避免运行期意外重置数据库
     if [ -n "$main_interface" ]; then
-        vnstat -u -i "$main_interface" >/dev/null 2>&1 || vnstat -i "$main_interface" >/dev/null 2>&1
-        [ -x /etc/init.d/vnstat ] && { /etc/init.d/vnstat enable >/dev/null 2>&1; /etc/init.d/vnstat start >/dev/null 2>&1; }
-        log_message "vnstat 数据库/服务已就绪"
+        case "$1" in
+            --install|--config)
+                vnstat -u -i "$main_interface" >/dev/null 2>&1 || vnstat -i "$main_interface" >/dev/null 2>&1
+                [ -x /etc/init.d/vnstat ] && { /etc/init.d/vnstat enable >/dev/null 2>&1; /etc/init.d/vnstat start >/dev/null 2>&1; }
+                log_message "vnstat 数据库/服务已就绪"
+                ;;
+            *) : ;; # --run 不触碰 vnstat 数据库
+        esac
     fi
 }
 

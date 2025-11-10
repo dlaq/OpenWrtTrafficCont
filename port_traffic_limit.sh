@@ -376,7 +376,15 @@ check_and_reset_port_counters() {
                 period_id=$(date +%Y%m%d)
                 ;;
             monthly)
-                period_id=$(date +%Y%m)
+                # 与主脚本对齐：锚定 PERIOD_START_DAY 的周期ID（YYYY-MM-SD）
+                local y=$(date +%Y)
+                local m=$(date +%m)
+                local d=$(date +%d | sed 's/^0*//')
+                local sd=${PERIOD_START_DAY:-1}
+                if [ "$d" -lt "$sd" ]; then
+                    if [ "$m" -eq 01 ]; then y=$((y-1)); m=12; else m=$(printf "%02d" $((10#$m-1))); fi
+                fi
+                period_id=$(printf "%04d-%02d-%02d" "$y" "$m" "$sd")
                 ;;
             yearly)
                 period_id=$(date +%Y)
