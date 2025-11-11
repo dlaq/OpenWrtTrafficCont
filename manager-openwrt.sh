@@ -125,10 +125,15 @@ view_status() {
                     if [ "$m" -eq 1 ]; then py=$((y-1)); pm=12; else pm=$((m-1)); fi
                 fi
                 vnstat_json=$(vnstat -i "$MAIN_INTERFACE" --json d 2>/dev/null)
-                rx_today=$(echo "$vnstat_json" | jq -r --argjson y "$y" --argjson m "$m" --argjson d "$d" '[.interfaces[0].traffic.days[] | select(.date.year==$y and .date.month==$m and .date.day==$d) | .rx] | add // 0')
-                tx_today=$(echo "$vnstat_json" | jq -r --argjson y "$y" --argjson m "$m" --argjson d "$d" '[.interfaces[0].traffic.days[] | select(.date.year==$y and .date.month==$m and .date.day==$d) | .tx] | add // 0')
-                rx_month=$(echo "$vnstat_json" | jq -r --argjson sy "$py" --argjson sm "$pm" --argjson sd "$sd" '[.interfaces[0].traffic.days[] | select((.date.year > $sy) or (.date.year == $sy and .date.month > $sm) or (.date.year == $sy and .date.month == $sm and .date.day >= $sd)) | .rx] | add // 0')
-                tx_month=$(echo "$vnstat_json" | jq -r --argjson sy "$py" --argjson sm "$pm" --argjson sd "$sd" '[.interfaces[0].traffic.days[] | select((.date.year > $sy) or (.date.year == $sy and .date.month > $sm) or (.date.year == $sy and .date.month == $sm and .date.day >= $sd)) | .tx] | add // 0')
+                # 若JSON为空或解析失败，回退到0
+                if ! echo "$vnstat_json" | jq -e '.interfaces[0].traffic.days' >/dev/null 2>&1; then
+                    rx_today=0; tx_today=0; rx_month=0; tx_month=0
+                else
+                    rx_today=$(echo "$vnstat_json" | jq -r --argjson y "$y" --argjson m "$m" --argjson d "$d" '[.interfaces[0].traffic.days[] | select(.date.year==$y and .date.month==$m and .date.day==$d) | .rx] | add // 0')
+                    tx_today=$(echo "$vnstat_json" | jq -r --argjson y "$y" --argjson m "$m" --argjson d "$d" '[.interfaces[0].traffic.days[] | select(.date.year==$y and .date.month==$m and .date.day==$d) | .tx] | add // 0')
+                    rx_month=$(echo "$vnstat_json" | jq -r --argjson sy "$py" --argjson sm "$pm" --argjson sd "$sd" '[.interfaces[0].traffic.days[] | select((.date.year > $sy) or (.date.year == $sy and .date.month > $sm) or (.date.year == $sy and .date.month == $sm and .date.day >= $sd)) | .rx] | add // 0')
+                    tx_month=$(echo "$vnstat_json" | jq -r --argjson sy "$py" --argjson sm "$pm" --argjson sd "$sd" '[.interfaces[0].traffic.days[] | select((.date.year > $sy) or (.date.year == $sy and .date.month > $sm) or (.date.year == $sy and .date.month == $sm and .date.day >= $sd)) | .tx] | add // 0')
+                fi
                 mode=${TRAFFIC_MODE:-total}
                 case $mode in
                     outbound) day_bytes=$tx_today; month_bytes=$tx_month ;;
